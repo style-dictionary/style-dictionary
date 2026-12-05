@@ -58,6 +58,13 @@ describe('common', () => {
         const options = { outputStringLiterals: true };
         expect(getTypeScriptType(stringValue, options)).to.equal('"I \\"am\\" a string"');
       });
+
+      it('should escape backslashes and line breaks in outputStringLiterals', () => {
+        const options = { outputStringLiterals: true };
+        expect(getTypeScriptType('\\E001', options)).to.equal('"\\\\E001"');
+        expect(getTypeScriptType('C:\\temp', options)).to.equal('"C:\\\\temp"');
+        expect(getTypeScriptType('line1\nline2', options)).to.equal('"line1\\nline2"');
+      });
     });
   });
 });
