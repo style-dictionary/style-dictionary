@@ -235,6 +235,35 @@ describe('utils', () => {
       });
     });
 
+    it('should not apply a type to a group when a sibling token has no type', () => {
+      const result = convertToDTCG({
+        colors: {
+          red: {
+            value: '#ff0000',
+            type: 'color',
+          },
+        },
+        spacing: {
+          sm: {
+            value: '2px',
+          },
+        },
+      });
+      expect(result).to.eql({
+        colors: {
+          $type: 'color',
+          red: {
+            $value: '#ff0000',
+          },
+        },
+        spacing: {
+          sm: {
+            $value: '2px',
+          },
+        },
+      });
+    });
+
     it('should handle input that is DTCG syntax already properly', () => {
       const result = convertToDTCG({
         colors: {
