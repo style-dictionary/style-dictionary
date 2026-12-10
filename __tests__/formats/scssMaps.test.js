@@ -123,3 +123,45 @@ describe('formats', () => {
     });
   }
 });
+
+describe('formats', () => {
+  describe(fileFormats.scssMapFlat, () => {
+    it('should keep comma-separated values as a single map value', async () => {
+      const listTokens = {
+        font: {
+          family: {
+            value: "'Montserrat', sans-serif",
+            name: 'font-family',
+            path: ['font', 'family'],
+          },
+        },
+        color: {
+          shadow: {
+            value: 'rgba(0, 0, 0, 0.5)',
+            name: 'color-shadow',
+            path: ['color', 'shadow'],
+          },
+        },
+      };
+      const file = { destination: 'output.scss', format: fileFormats.scssMapFlat };
+      const output = await formats[fileFormats.scssMapFlat].bind(file)(
+        createFormatArgs({
+          dictionary: {
+            tokens: listTokens,
+            allTokens: convertTokenData(listTokens, { output: 'array' }),
+          },
+          file,
+          platform: {},
+        }),
+        {},
+        file,
+      );
+
+      expect(output).to.include(`'color-shadow': rgba(0, 0, 0, 0.5)`);
+      const { css } = compileString(
+        `${output}\n@use 'sass:map';\n.a { font-family: map.get($tokens, 'font-family'); }`,
+      );
+      expect(css).to.include(`font-family: "Montserrat", sans-serif;`);
+    });
+  });
+});
