@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.8.1
+
+### Patch Changes
+
+- 281afa7: The `color/rgb`, `color/hsl` and `color/hsl-4` transforms now serialize alpha the same way as `color/css`: an alpha written as a decimal is kept as it is, and an alpha from an 8 or 4 digit hex color is rounded to the shortest value that maps back to the same hex alpha. Previously `color/rgb` and `color/hsl` rounded every alpha to two decimals, so `#00000001` became fully transparent, and `color/hsl-4` printed it as `0.00392156862745098`.
+- f4c987d: Escape double quotes and backslashes in generated Swift, Objective-C, and Flutter string literals for content and asset tokens.
+- 947229a: Keep DTCG dimension, duration, and color values whole when expanding a composite token. `fontSize`, `letterSpacing`, border widths, shadow offsets, and transition delays stay one token with their `{value, unit}` object instead of being split into `-value` and `-unit` tokens, and color objects are no longer split into `colorSpace` and `components`. A `{value, unit}` line height, which the type map records as `number`, is emitted as a `dimension` token. Nested objects are now only expanded when the property has a composite type, which includes custom types added through `typesMap`.
+- 753a5d2: When a token overrides another token and its value is an object or an array, such as a typography, shadow or cubicBezier value, that value now replaces the overridden value instead of being merged into it. For example, a shadow with one layer that overrides a shadow with two layers now has one layer, and a typography value no longer keeps a `fontWeight` that only the overridden value had. This applies within `include`, within `source`, and when a `source` token overrides an `include` token. The collision warning for such a token is now reported once for its value instead of once per changed sub-value.
+- 8eb5c7d: The `resolveReferences` utility now resolves references inside object and array token values, such as shadow or typography tokens.
+- 3b4b404: Wrap comma-separated values, such as font stacks, in parentheses in the `scss/map-flat` format, so that Sass reads each one as a single map value instead of failing to compile.
+- 2176021: Fix vulnerabilities, most notably @bundled-es-modules/glob wrapper which relied on glob v13. This was updated to latest v15.
+
 ## 5.8.0
 
 ### Minor Changes
