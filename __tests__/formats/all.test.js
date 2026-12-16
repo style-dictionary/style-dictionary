@@ -79,3 +79,31 @@ describe('formats', async () => {
     });
   }
 });
+
+describe('formats', () => {
+  describe(fileFormats.sketchPalette, () => {
+    const format = formats[fileFormats.sketchPalette];
+
+    it('should only output color tokens', async () => {
+      const allTokens = [
+        { name: 'red', value: '#ff0000', type: 'color' },
+        { name: 'size', value: '1rem', type: 'dimension' },
+      ];
+      // @ts-expect-error format args are partial, only the props used are given
+      const result = JSON.parse(await format({ dictionary: { allTokens }, options: {} }));
+      expect(result.colors).to.eql(['#ff0000']);
+    });
+
+    it('should only output color tokens that use DTCG $type', async () => {
+      const allTokens = [
+        { name: 'red', $value: '#ff0000', $type: 'color' },
+        { name: 'size', $value: '1rem', $type: 'dimension' },
+      ];
+      const result = JSON.parse(
+        // @ts-expect-error format args are partial, only the props used are given
+        await format({ dictionary: { allTokens }, options: { usesDtcg: true } }),
+      );
+      expect(result.colors).to.eql(['#ff0000']);
+    });
+  });
+});
