@@ -1,4 +1,5 @@
 import { expect } from 'chai';
+import StyleDictionary from '../../lib/StyleDictionary.js';
 import {
   getTypeFromMap,
   expandTokenInMap,
@@ -820,6 +821,141 @@ describe('utils', () => {
           expect(badFn).to.throw(
             'expand.include should not be combined with expand.exclude, use one or the other.',
           );
+        });
+
+        it('should preserve references to DTCG object and array tokens when expanding typography and borders', () => {
+          const input = {
+            font: {
+              size: {
+                md: { $type: 'dimension', $value: { value: 16, unit: 'px' } },
+              },
+              lineHeight: {
+                md: { $type: 'dimension', $value: { value: 24, unit: 'px' } },
+              },
+              weight: {
+                bold: { $type: 'fontWeight', $value: 700 },
+              },
+              family: {
+                sans: { $type: 'fontFamily', $value: ['Helvetica', 'Arial', 'sans-serif'] },
+              },
+            },
+            color: {
+              black: {
+                $type: 'color',
+                $value: { colorSpace: 'srgb', components: [0, 0, 0] },
+              },
+            },
+            text: {
+              body: {
+                $type: 'typography',
+                $value: {
+                  fontFamily: '{font.family.sans}',
+                  fontSize: '{font.size.md}',
+                  fontWeight: '{font.weight.bold}',
+                  lineHeight: '{font.lineHeight.md}',
+                },
+              },
+              bodyAlias: {
+                $type: 'typography',
+                $value: '{text.body}',
+              },
+            },
+            border: {
+              default: {
+                $type: 'border',
+                $value: {
+                  width: '{font.size.md}',
+                  style: 'solid',
+                  color: '{color.black}',
+                },
+              },
+            },
+          };
+
+          const expanded = expandTokens(
+            convertTokenData(input, { output: 'map', usesDtcg: true }),
+            {
+              expand: { include: ['typography', 'border'] },
+              usesDtcg: true,
+            },
+          );
+          const obj = convertTokenData(expanded, { output: 'object', usesDtcg: true });
+
+          expect(obj.text.body.fontFamily.$value).to.equal('{font.family.sans}');
+          expect(obj.text.body.fontSize.$value).to.equal('{font.size.md}');
+          expect(obj.text.body.fontWeight.$value).to.equal('{font.weight.bold}');
+          expect(obj.text.body.lineHeight.$value).to.equal('{font.lineHeight.md}');
+          expect(obj.text.body.lineHeight.$type).to.equal('dimension');
+          expect(obj.text.bodyAlias.fontFamily.$value).to.equal('{font.family.sans}');
+          expect(obj.text.bodyAlias.fontSize.$value).to.equal('{font.size.md}');
+          expect(obj.border.default.width.$value).to.equal('{font.size.md}');
+          expect(obj.border.default.color.$value).to.equal('{color.black}');
+        });
+
+        it('should emit CSS var() references for expanded DTCG dimension, color, and fontFamily array tokens', async () => {
+          const sd = new StyleDictionary({
+            usesDtcg: true,
+            tokens: {
+              font: {
+                size: {
+                  md: { $type: 'dimension', $value: { value: 16, unit: 'px' } },
+                },
+                weight: {
+                  bold: { $type: 'fontWeight', $value: 700 },
+                },
+                family: {
+                  sans: { $type: 'fontFamily', $value: ['Helvetica', 'Arial', 'sans-serif'] },
+                },
+              },
+              color: {
+                black: {
+                  $type: 'color',
+                  $value: { colorSpace: 'srgb', components: [0, 0, 0] },
+                },
+              },
+              text: {
+                $type: 'typography',
+                body: {
+                  $value: {
+                    fontFamily: '{font.family.sans}',
+                    fontSize: '{font.size.md}',
+                    fontWeight: '{font.weight.bold}',
+                    lineHeight: 1.5,
+                  },
+                },
+              },
+              border: {
+                $type: 'border',
+                default: {
+                  $value: {
+                    width: '{font.size.md}',
+                    style: 'solid',
+                    color: '{color.black}',
+                  },
+                },
+              },
+            },
+            platforms: {
+              css: {
+                transformGroup: 'css',
+                expand: { include: ['typography', 'border'] },
+                files: [
+                  {
+                    destination: 'variables.css',
+                    format: 'css/variables',
+                    options: { outputReferences: true },
+                  },
+                ],
+              },
+            },
+          });
+
+          const [{ output }] = await sd.formatPlatform('css');
+          expect(output).to.include('--text-body-font-family: var(--font-family-sans);');
+          expect(output).to.include('--text-body-font-size: var(--font-size-md);');
+          expect(output).to.include('--text-body-font-weight: var(--font-weight-bold);');
+          expect(output).to.include('--border-default-width: var(--font-size-md);');
+          expect(output).to.include('--border-default-color: var(--color-black);');
         });
       });
     });
