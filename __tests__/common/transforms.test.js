@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import Color from 'tinycolor2';
+import StyleDictionary from 'style-dictionary';
 import transforms from '../../lib/common/transforms.js';
 import { transforms as transformNames } from '../../lib/enums/index.js';
 
@@ -2099,6 +2100,8 @@ describe('common', () => {
     describe('composed', () => {
       describe(fontFamilyCss, () => {
         const fontFamilyTransform = (token) => transforms[fontFamilyCss].transform(token, {}, {});
+        const dtcgFontFamilyTransform = (token) =>
+          transforms[fontFamilyCss].transform(token, {}, { usesDtcg: true });
 
         it('should handle simple fontFamily as is', () => {
           expect(fontFamilyTransform({ value: 'Arial', type: 'fontFamily' })).to.equal('Arial');
@@ -2175,6 +2178,100 @@ describe('common', () => {
             fontSize: '20px',
             lineHeight: '1.5',
           });
+        });
+
+        it('should quote single DTCG font names and array items containing commas or punctuation', () => {
+          expect(dtcgFontFamilyTransform({ $value: 'A,B', $type: 'fontFamily' })).to.equal("'A,B'");
+          expect(
+            dtcgFontFamilyTransform({ $value: ['A,B', 'serif'], $type: 'fontFamily' }),
+          ).to.equal("'A,B', serif");
+          expect(fontFamilyTransform({ value: ['A,B', 'serif'], type: 'fontFamily' })).to.equal(
+            "'A,B', serif",
+          );
+          expect(dtcgFontFamilyTransform({ $value: 'Red/Black', $type: 'fontFamily' })).to.equal(
+            "'Red/Black'",
+          );
+          expect(dtcgFontFamilyTransform({ $value: '123Font', $type: 'fontFamily' })).to.equal(
+            "'123Font'",
+          );
+        });
+
+        it('should not double-quote already quoted font names containing commas', () => {
+          expect(dtcgFontFamilyTransform({ $value: "'A,B'", $type: 'fontFamily' })).to.equal(
+            "'A,B'",
+          );
+          expect(dtcgFontFamilyTransform({ $value: '"A,B"', $type: 'fontFamily' })).to.equal(
+            '"A,B"',
+          );
+          expect(
+            dtcgFontFamilyTransform({ $value: ["'A,B'", 'serif'], $type: 'fontFamily' }),
+          ).to.equal("'A,B', serif");
+          expect(
+            dtcgFontFamilyTransform({ $value: ['"A,B"', 'serif'], $type: 'fontFamily' }),
+          ).to.equal('"A,B", serif');
+        });
+
+        it('should keep CSS generic family and keyword identifiers unquoted', () => {
+          for (const keyword of [
+            'serif',
+            'sans-serif',
+            'monospace',
+            'cursive',
+            'fantasy',
+            'system-ui',
+            'ui-serif',
+            'ui-sans-serif',
+            'ui-monospace',
+            'ui-rounded',
+            'math',
+            'emoji',
+            'fangsong',
+            'inherit',
+            'initial',
+            'unset',
+            'revert',
+            'revert-layer',
+            '-apple-system',
+          ]) {
+            expect(dtcgFontFamilyTransform({ $value: keyword, $type: 'fontFamily' })).to.equal(
+              keyword,
+            );
+          }
+        });
+
+        it('should preserve DTCG font names with commas across aliases and typography tokens', async () => {
+          const sd = new StyleDictionary({
+            tokens: {
+              size: { $type: 'dimension', $value: '16px' },
+              foundry: { $value: 'Foundry, Inc.' },
+              rawComma: { $value: 'A,B' },
+              singleComma: { $type: 'fontFamily', $value: 'A,B' },
+              arrayComma: { $type: 'fontFamily', $value: ['A,B', 'serif'] },
+              aliasSingle: { $type: 'fontFamily', $value: '{singleComma}' },
+              aliasStack: { $type: 'fontFamily', $value: '{arrayComma}' },
+              aliasRaw: { $type: 'fontFamily', $value: '{rawComma}' },
+              interpolated: { $type: 'fontFamily', $value: '{foundry} Sans' },
+              typoRef: {
+                $type: 'typography',
+                $value: { fontFamily: '{arrayComma}', fontSize: '{size}' },
+              },
+              typoDirect: {
+                $type: 'typography',
+                $value: { fontFamily: 'A,B', fontSize: '{size}' },
+              },
+            },
+            platforms: { css: { transformGroup: 'css' } },
+          });
+          const { tokens } = await sd.getPlatformTokens('css');
+
+          expect(tokens.singleComma.$value).to.equal("'A,B'");
+          expect(tokens.arrayComma.$value).to.equal("'A,B', serif");
+          expect(tokens.aliasSingle.$value).to.equal("'A,B'");
+          expect(tokens.aliasStack.$value).to.equal("'A,B', serif");
+          expect(tokens.aliasRaw.$value).to.equal("'A,B'");
+          expect(tokens.interpolated.$value).to.equal("'Foundry, Inc. Sans'");
+          expect(tokens.typoRef.$value).to.equal("16px 'A,B', serif");
+          expect(tokens.typoDirect.$value).to.equal("16px 'A,B'");
         });
       });
 
