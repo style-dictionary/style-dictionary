@@ -95,10 +95,10 @@
     "fonts": {
       "$type": "fontFamily",
       "serif": {
-        "$value": "Times New Roman, serif"
+        "$value": ["Times New Roman", "serif"]
       },
       "sans": {
-        "$value": "Open Sans, sans-serif"
+        "$value": ["Open Sans", "sans-serif"]
       }
     },
     "weights": {
