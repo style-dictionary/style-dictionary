@@ -13,6 +13,8 @@ npx style-dictionary build
 
 The tokens use the [DTCG format](/info/dtcg/): `$value` holds a token value, and a group's `$type` applies to the tokens inside it. The output filters below match that `$type`.
 
+The native platforms use `basePxFontSize: 1` because the dimensions are already in pixels.
+
 ~ sd-playground
 
 ```json tokens
@@ -301,6 +303,7 @@ The tokens use the [DTCG format](/info/dtcg/): `$value` holds a token value, and
     },
     "android": {
       "transformGroup": "android",
+      "basePxFontSize": 1,
       "buildPath": "build/android/",
       "files": [
         {
@@ -315,6 +318,7 @@ The tokens use the [DTCG format](/info/dtcg/): `$value` holds a token value, and
     },
     "compose": {
       "transformGroup": "compose",
+      "basePxFontSize": 1,
       "buildPath": "build/compose/",
       "files": [
         {
@@ -344,6 +348,7 @@ The tokens use the [DTCG format](/info/dtcg/): `$value` holds a token value, and
     },
     "ios": {
       "transformGroup": "ios",
+      "basePxFontSize": 1,
       "buildPath": "build/ios/",
       "files": [
         {
@@ -394,11 +399,13 @@ The tokens use the [DTCG format](/info/dtcg/): `$value` holds a token value, and
     },
     "ios-swift": {
       "transformGroup": "ios-swift",
+      "basePxFontSize": 1,
       "buildPath": "build/ios-swift/",
       "files": [
         {
           "destination": "StyleDictionary+Class.swift",
           "format": "ios-swift/class.swift",
+          "filter": { "$type": "color" },
           "options": {
             "className": "StyleDictionaryClass"
           }
@@ -406,6 +413,7 @@ The tokens use the [DTCG format](/info/dtcg/): `$value` holds a token value, and
         {
           "destination": "StyleDictionary+Enum.swift",
           "format": "ios-swift/enum.swift",
+          "filter": { "$type": "dimension" },
           "options": {
             "className": "StyleDictionaryEnum"
           }
@@ -413,9 +421,10 @@ The tokens use the [DTCG format](/info/dtcg/): `$value` holds a token value, and
         {
           "destination": "StyleDictionary+Struct.swift",
           "format": "ios-swift/any.swift",
+          "filter": { "$type": "fontSize" },
           "options": {
             "className": "StyleDictionaryStruct",
-            "imports": "SwiftUI",
+            "import": "SwiftUI",
             "objectType": "struct",
             "accessControl": "internal"
           }
@@ -424,6 +433,7 @@ The tokens use the [DTCG format](/info/dtcg/): `$value` holds a token value, and
     },
     "ios-swift-separate-enums": {
       "transformGroup": "ios-swift-separate",
+      "basePxFontSize": 1,
       "buildPath": "build/ios-swift/",
       "files": [
         {
