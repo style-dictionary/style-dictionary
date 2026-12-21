@@ -90,6 +90,22 @@ describe('register', () => {
       expect(sd3After.size3.value).to.equal('3px');
     });
 
+    it('should use a class override of a built-in transform on new instances', async () => {
+      StyleDictionary.registerTransform(transformPxAppender);
+      StyleDictionary.registerTransform({
+        name: 'color/css',
+        type: transformTypeValue,
+        transform: () => 'brand-red',
+      });
+
+      const sd = new StyleDictionary({
+        tokens: { accent: { type: 'color', value: '#ff0000' } },
+        platforms: { test: { transforms: ['color/css'] } },
+      });
+      const { accent } = await sd.exportPlatform('test');
+      expect(accent.value).to.equal('brand-red');
+    });
+
     it('should allow registering on instance, affecting only that instance', async () => {
       const sd1 = new StyleDictionary();
       const sd2 = new StyleDictionary();
