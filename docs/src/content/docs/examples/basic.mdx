@@ -18,39 +18,39 @@ npx style-dictionary build
   "colors": {
     "base": {
       "gray": {
-        "light": { "value": "#CCCCCC", "type": "color" },
-        "medium": { "value": "#999999", "type": "color" },
-        "dark": { "value": "#111111", "type": "color" }
+        "light": { "$value": "#CCCCCC", "$type": "color" },
+        "medium": { "$value": "#999999", "$type": "color" },
+        "dark": { "$value": "#111111", "$type": "color" }
       },
-      "red": { "value": "#FF0000", "type": "color" },
-      "green": { "value": "#00FF00", "type": "color" }
+      "red": { "$value": "#FF0000", "$type": "color" },
+      "green": { "$value": "#00FF00", "$type": "color" }
     },
     "font": {
-      "base": { "value": "{colors.base.red}", "type": "color" },
-      "secondary": { "value": "{colors.base.green}", "type": "color" },
-      "tertiary": { "value": "{colors.base.gray.light}", "type": "color" }
+      "base": { "$value": "{colors.base.red}", "$type": "color" },
+      "secondary": { "$value": "{colors.base.green}", "$type": "color" },
+      "tertiary": { "$value": "{colors.base.gray.light}", "$type": "color" }
     }
   },
   "size": {
     "font": {
       "small": {
-        "value": "0.75",
-        "type": "fontSize",
+        "$value": "0.75",
+        "$type": "fontSize",
         "comment": "the small size of the font"
       },
       "medium": {
-        "value": "1",
-        "type": "fontSize",
+        "$value": "1",
+        "$type": "fontSize",
         "comment": "the medium size of the font"
       },
       "large": {
-        "value": "2",
-        "type": "fontSize",
+        "$value": "2",
+        "$type": "fontSize",
         "comment": "the large size of the font"
       },
       "base": {
-        "value": "{size.font.medium}",
-        "type": "fontSize",
+        "$value": "{size.font.medium}",
+        "$type": "fontSize",
         "comment": "the base size of the font"
       }
     }
@@ -98,7 +98,7 @@ npx style-dictionary build
             "packageName": "StyleDictionaryColor"
           },
           "filter": {
-            "type": "color"
+            "$type": "color"
           }
         },
         {
@@ -110,7 +110,7 @@ npx style-dictionary build
             "type": "float"
           },
           "filter": {
-            "type": "fontSize"
+            "$type": "fontSize"
           }
         }
       ]
@@ -127,7 +127,7 @@ npx style-dictionary build
             "type": "StyleDictionaryColorName"
           },
           "filter": {
-            "type": "color"
+            "$type": "color"
           }
         },
         {
@@ -138,7 +138,7 @@ npx style-dictionary build
             "type": "StyleDictionaryColorName"
           },
           "filter": {
-            "type": "color"
+            "$type": "color"
           }
         },
         {
@@ -149,7 +149,7 @@ npx style-dictionary build
             "type": "float"
           },
           "filter": {
-            "type": "fontSize"
+            "$type": "fontSize"
           }
         },
         {
@@ -160,7 +160,7 @@ npx style-dictionary build
             "type": "float"
           },
           "filter": {
-            "type": "fontSize"
+            "$type": "fontSize"
           }
         }
       ]
@@ -206,7 +206,7 @@ npx style-dictionary build
             "className": "StyleDictionaryColor"
           },
           "filter": {
-            "type": "color"
+            "$type": "color"
           }
         },
         {
@@ -216,7 +216,7 @@ npx style-dictionary build
             "className": "StyleDictionarySize"
           },
           "filter": {
-            "type": "fontSize"
+            "$type": "fontSize"
           }
         }
       ]
