@@ -523,6 +523,32 @@ describe('common', () => {
           );
           expect(value).to.equal('#ff0000');
         });
+
+        it('should keep the alpha when it uses the hex fallback for out-of-gamut colors', () => {
+          /**
+           * @param {number | 'none'} [alpha]
+           * @param {string} [hex]
+           */
+          const transform = (alpha, hex = '#e60000') =>
+            transforms[colorHex].transform(
+              {
+                $value: {
+                  colorSpace: 'display-p3',
+                  components: [1, 0, 0],
+                  alpha,
+                  hex,
+                },
+                $type: 'color',
+              },
+              {},
+              { usesDtcg: true },
+            );
+          expect(transform(0.5)).to.equal('#e6000080');
+          expect(transform(0)).to.equal('#e6000000');
+          expect(transform('none')).to.equal('#e60000');
+          expect(transform()).to.equal('#e60000');
+          expect(transform(undefined, '#e6000080')).to.equal('#e6000080');
+        });
       });
 
       describe(colorHex8, () => {
