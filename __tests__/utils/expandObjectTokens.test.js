@@ -5,6 +5,7 @@ import {
   expandTokens,
 } from '../../lib/utils/expandObjectTokens.js';
 import { convertTokenData } from '../../lib/utils/convertTokenData.js';
+import StyleDictionary from '../../lib/StyleDictionary.js';
 
 const borderInput = {
   border: {
@@ -805,6 +806,195 @@ describe('utils', () => {
           expect(expand(true).border.color.$value).to.eql(expected);
           // a string mapping renames a subtype, it does not define a composite type
           expect(expand({ typesMap: { color: 'color' } }).border.color.$value).to.eql(expected);
+        });
+
+        it('should keep references to object and array values when expanding', () => {
+          const input = {
+            font: {
+              size: { md: { $type: 'dimension', $value: { value: 16, unit: 'px' } } },
+              family: {
+                sans: { $type: 'fontFamily', $value: ['Helvetica', 'Arial', 'sans-serif'] },
+              },
+            },
+            text: {
+              $type: 'typography',
+              body: {
+                $type: 'typography',
+                $value: {
+                  fontFamily: '{font.family.sans}',
+                  fontSize: '{font.size.md}',
+                  lineHeight: 1.5,
+                },
+              },
+              alias: { $type: 'typography', $value: '{text.body}' },
+            },
+          };
+          const expanded = convertTokenData(
+            expandTokens(convertTokenData(input, { output: 'map', usesDtcg: true }), {
+              expand: { include: ['typography'] },
+              usesDtcg: true,
+            }),
+            { output: 'object', usesDtcg: true },
+          );
+
+          for (const name of ['body', 'alias']) {
+            expect(expanded.text[name].fontSize.$value).to.equal('{font.size.md}');
+            expect(expanded.text[name].fontFamily.$value).to.equal('{font.family.sans}');
+          }
+        });
+
+        const expandToObject = (input, expand) =>
+          convertTokenData(
+            expandTokens(convertTokenData(input, { output: 'map', usesDtcg: true }), {
+              expand,
+              usesDtcg: true,
+            }),
+            { output: 'object', usesDtcg: true },
+          );
+
+        const dimensionRefs = {
+          font: {
+            size: { md: { $type: 'dimension', $value: { value: 16, unit: 'px' } } },
+          },
+          color: {
+            black: {
+              $type: 'color',
+              $value: { colorSpace: 'srgb', components: [0, 0, 0] },
+            },
+          },
+          text: {
+            body: {
+              $type: 'typography',
+              $value: {
+                fontSize: '{font.size.md}',
+                lineHeight: '{font.size.md}',
+              },
+            },
+          },
+          border: {
+            base: {
+              $type: 'border',
+              $value: { width: '1px', style: 'solid', color: '{color.black}' },
+            },
+          },
+        };
+
+        it('should not restore references to tokens that expand: true expands', () => {
+          const expanded = expandToObject(dimensionRefs, true);
+
+          expect(expanded.font.size.md).to.not.have.property('$value');
+          expect(expanded.text.body.fontSize.$value).to.eql({ value: 16, unit: 'px' });
+          expect(expanded.text.body.lineHeight.$value).to.eql({ value: 16, unit: 'px' });
+          expect(expanded.color.black).to.not.have.property('$value');
+          expect(expanded.border.base.color.$value).to.eql({
+            colorSpace: 'srgb',
+            components: [0, 0, 0],
+          });
+        });
+
+        it('should keep the dimension type of a lineHeight that references a dimension object', () => {
+          const expanded = expandToObject(dimensionRefs, { include: ['typography'] });
+
+          expect(expanded.text.body.lineHeight.$value).to.equal('{font.size.md}');
+          expect(expanded.text.body.lineHeight.$type).to.equal('dimension');
+        });
+
+        it('should not restore a reference to an expanded composite under a non-composite property', () => {
+          const expanded = expandToObject(
+            {
+              stroke: {
+                $type: 'strokeStyle',
+                $value: { dashArray: ['1px'], lineCap: 'round' },
+              },
+              text: {
+                body: {
+                  $type: 'typography',
+                  $value: { fontSize: '2px', fontFamily: '{stroke}' },
+                },
+              },
+            },
+            true,
+          );
+
+          expect(expanded.stroke).to.not.have.property('$value');
+          expect(expanded.text.body.fontFamily.$value).to.eql({
+            dashArray: ['1px'],
+            lineCap: 'round',
+          });
+        });
+
+        it('should expand a nested composite reference based on the expanded property', () => {
+          const input = {
+            stroke: {
+              $type: 'strokeStyle',
+              $value: { dashArray: ['1px'], lineCap: 'round' },
+            },
+            border: {
+              base: {
+                $type: 'border',
+                $value: { width: '1px', style: '{stroke}', color: '#000' },
+              },
+            },
+          };
+
+          const borderOnly = expandToObject(input, (token) => token.$type === 'border');
+          expect(borderOnly.stroke.$value).to.eql({ dashArray: ['1px'], lineCap: 'round' });
+          expect(borderOnly.border.base.style.$value).to.equal('{stroke}');
+
+          const all = expandToObject(input, () => true);
+          expect(all.border.base.style).to.eql({
+            dashArray: {
+              key: '{border.base.style.dashArray}',
+              $type: 'dimension',
+              $value: ['1px'],
+            },
+            lineCap: {
+              key: '{border.base.style.lineCap}',
+              $type: 'lineCap',
+              $value: 'round',
+            },
+          });
+        });
+
+        it('should output references to object and array values in css/variables', async () => {
+          const sd = new StyleDictionary({
+            tokens: {
+              font: {
+                size: { md: { $type: 'dimension', $value: { value: 16, unit: 'px' } } },
+                family: {
+                  sans: { $type: 'fontFamily', $value: ['Helvetica', 'Arial', 'sans-serif'] },
+                },
+              },
+              text: {
+                body: {
+                  $type: 'typography',
+                  $value: {
+                    fontFamily: '{font.family.sans}',
+                    fontSize: '{font.size.md}',
+                    lineHeight: 1.5,
+                  },
+                },
+              },
+            },
+            log: { verbosity: 'silent' },
+            platforms: {
+              css: {
+                transformGroup: 'css',
+                expand: { include: ['typography'] },
+                files: [
+                  {
+                    destination: 'variables.css',
+                    format: 'css/variables',
+                    options: { outputReferences: true },
+                  },
+                ],
+              },
+            },
+          });
+
+          const [{ output }] = await sd.formatPlatform('css');
+          expect(output).to.contain('--text-body-font-size: var(--font-size-md);');
+          expect(output).to.contain('--text-body-font-family: var(--font-family-sans);');
         });
 
         it('should throw an error when include and exclude are combined', () => {
