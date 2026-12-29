@@ -1,4 +1,6 @@
 import { expect } from 'chai';
+import StyleDictionary from 'style-dictionary';
+import { outputReferencesFilter } from 'style-dictionary/utils';
 import formats from '../../lib/common/formats.js';
 import createFormatArgs from '../../lib/utils/createFormatArgs.js';
 import { convertTokenData } from '../../lib/utils/convertTokenData.js';
@@ -138,6 +140,66 @@ describe('formats', () => {
         file,
       );
       await expect(f).to.matchSnapshot();
+    });
+
+    describe('outputReferences', () => {
+      /** @param {import('../../types/Format.ts').OutputReferences} outputReferences */
+      const formatAliases = async (outputReferences) => {
+        const sd = new StyleDictionary({
+          tokens: {
+            base: { value: '#ff0000', type: 'color' },
+            alias: { value: '{base}', type: 'color' },
+            first: { value: 'A', type: 'string' },
+            second: { value: 'B', type: 'string' },
+            aliasPadded: { value: ' {first} ', type: 'string' },
+            aliasBoth: { value: '{first} {second}', type: 'string' },
+            aliasObject: { value: { a: '{first}', b: '{second}' }, type: 'string' },
+          },
+          log: { verbosity: 'silent' },
+          hooks: {
+            transforms: {
+              joinParts: {
+                type: 'value',
+                transitive: true,
+                filter: (token) => typeof token.value === 'object',
+                transform: (token) => Object.values(token.value).join(' '),
+              },
+            },
+          },
+          platforms: {
+            android: {
+              transforms: ['name/snake', 'joinParts'],
+              files: [
+                {
+                  destination: 'colors.xml',
+                  format: androidResources,
+                  filter: (token) => /alias|second/.test(token.name),
+                  options: { outputReferences },
+                },
+              ],
+            },
+          },
+        });
+        const [{ output }] = await sd.formatPlatform('android');
+        return output;
+      };
+
+      it('should output the value when the outputReferences function returns false', async () => {
+        const output = await formatAliases(outputReferencesFilter);
+        expect(output).to.include('<color name="alias">#ff0000</color>');
+      });
+
+      it('should output a reference to a token that is filtered out', async () => {
+        const output = await formatAliases(true);
+        expect(output).to.include('<color name="alias">@color/base</color>');
+      });
+
+      it('should output the value when a reference is only a part of it', async () => {
+        const output = await formatAliases(true);
+        expect(output).to.include('<string name="alias_padded"> A </string>');
+        expect(output).to.include('<string name="alias_both">A B</string>');
+        expect(output).to.include('<string name="alias_object">A B</string>');
+      });
     });
   });
 });
