@@ -151,6 +151,7 @@ describe('formats', () => {
             alias: { value: '{base}', type: 'color' },
             first: { value: 'A', type: 'string' },
             second: { value: 'B', type: 'string' },
+            aliasPadded: { value: ' {first} ', type: 'string' },
             aliasBoth: { value: '{first} {second}', type: 'string' },
             aliasObject: { value: { a: '{first}', b: '{second}' }, type: 'string' },
           },
@@ -195,6 +196,7 @@ describe('formats', () => {
 
       it('should output the value when a reference is only a part of it', async () => {
         const output = await formatAliases(true);
+        expect(output).to.include('<string name="alias_padded"> A </string>');
         expect(output).to.include('<string name="alias_both">A B</string>');
         expect(output).to.include('<string name="alias_object">A B</string>');
       });
