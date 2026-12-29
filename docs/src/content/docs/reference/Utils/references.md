@@ -59,7 +59,7 @@ You can pass a third `options` argument where you can pass some configuration op
 
 ## getReferences
 
-Whether or not a token value contains references
+Returns the tokens referenced by a value, with the path to each token in its `ref` property.
 
 ```javascript title="build-tokens.js"
 import StyleDictionary from 'style-dictionary';
@@ -98,11 +98,26 @@ getReferences('solid {spacing.2} {colors.black}', sd.tokens, { usesDtcg: true })
 
 You can pass a third `options` argument where you can pass some configuration options for how references are resolved:
 
-- `usesDtcg` boolean, if set to true, the `resolveReferences` utility will assume DTCG syntax (`$value` props)
-- `unfilteredTokens`, assuming the second `tokens` argument is your filtered `tokens` object where [filters](/reference/hooks/filters) have already done its work, you'll likely want to pass the unfiltered set in case the reference you're trying to find no longer exist in the filtered set, but you still want to get the reference values. This is useful when you're writing your own custom format with an `outputReferences` feature and you want to prevent outputting refs that no longer exist in the filtered set.
+- `usesDtcg` boolean, if set to true, `getReferences` will assume DTCG syntax (`$value` props)
+- `unfilteredTokens` is a fallback dictionary. If a reference is missing from the second argument but found here, `getReferences` returns the token and warns that it was filtered out.
 - `warnImmediately` boolean, `true` by default. You should only set this to `false` if you know that this utility is used inside of the Format lifecycle hook of Style Dictionary, allowing the errors to be grouped and only thrown at the end of the format step.
 
 > Also supports passing a Token Map() data structure. This is more performant, and will become the standard in the next major version.
+
+### Looking up references in a filtered file
+
+Suppose a file [filter](/reference/hooks/filters) keeps only tokens from `source` (`token.isSource`). A source token can still reference a token from `include`. Inside a custom format, `dictionary.tokens` contains only the tokens that passed the filter, so looking up the included token there throws by default.
+
+To inspect all references while keeping the file filtered, pass `dictionary.unfilteredTokens` as the second argument. Use the original value because the transformed value may already be resolved.
+
+```js
+// Inside a format that imports getReferences from 'style-dictionary/utils'
+const references = dictionary.allTokens.map((token) =>
+  getReferences(token.original.value, dictionary.unfilteredTokens),
+);
+```
+
+For DTCG tokens, use `token.original.$value` and pass `{ usesDtcg: true }` as the third argument. Looking up a token does not add it to the file. To avoid emitting references to variables missing from the output, see [outputReferencesFilter](#outputreferencesfilter).
 
 ### Complicated example
 
