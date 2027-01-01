@@ -71,7 +71,7 @@ Example:
       "$value": {
         "fontSize": "16px"
       },
-      "$type": "typography",
+      "$type": "typography"
     }
   }
 }
